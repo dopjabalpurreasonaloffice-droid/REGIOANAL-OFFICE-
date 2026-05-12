@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isAdmin() { 
+      return isSignedIn() && (
+        request.auth.token.email == 'jbpinsp481666/ins' || 
+        request.auth.token.email == 'dopjabalpurreasonaloffice@gmail.com' ||
+        request.auth.token.email == 'jbpinsp481666@post.gov.in'
+      );
+    }
+    
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+
+    // --- Candidates ---
+    match /candidates/{candidateId} {
+      // Allow read for authenticated users (candidates checking status) 
+      // OR admins. For now, public read is needed for registration lookups.
+      allow read: if true;
+      
+      allow create: if isAdmin() && isValidCandidate(request.resource.data);
+      allow update: if isAdmin() && isValidCandidate(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    function isValidCandidate(data) {
+      return data.keys().hasAll(['name', 'email', 'registrationNumber']) &&
+             data.name is string && data.name.size() < 200 &&
+             data.email is string && data.email.size() < 200 &&
+             data.registrationNumber is string;
+    }
+
+    // --- Notifications ---
+    match /notifications/{notifId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // --- Vacancies ---
+    match /vacancies/{vacancyId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // --- Results ---
+    match /results/{resultId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // --- Config ---
+    match /config/{configId} {
+      // Public read for home page config
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}

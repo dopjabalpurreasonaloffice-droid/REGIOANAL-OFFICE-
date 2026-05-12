@@ -1,0 +1,46 @@
+{
+  "entities": {
+    "candidate": {
+      "title": "Candidate",
+      "description": "Details of a registered candidate",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "registrationNumber": { "type": "string" },
+        "tier": { "type": "string", "enum": ["candidate"] }
+      },
+      "required": ["name", "email", "registrationNumber"]
+    },
+    "notification": {
+      "title": "Notification",
+      "description": "Official update or news item",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string", "enum": ["officialLetter", "tender", "recruitment"] },
+        "date": { "type": "string" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["title", "category", "date"]
+    }
+  },
+  "firestore": {
+    "candidates": {
+      "schema": { "$ref": "#/entities/candidate" },
+      "description": "Registered candidates"
+    },
+    "notifications": {
+      "schema": { "$ref": "#/entities/notification" },
+      "description": "Official portal notifications"
+    },
+    "config": {
+      "schema": "object",
+      "description": "Global portal configuration (ticker, dates, etc.)"
+    }
+  }
+}

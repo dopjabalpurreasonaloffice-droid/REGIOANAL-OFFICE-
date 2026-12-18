@@ -52,6 +52,7 @@ export function Sidebar() {
                     label={div} 
                     hasResult={!!res}
                     pdfUrl={res?.pdfUrl}
+                    supplementaryPdfUrl={res?.supplementaryPdfUrl}
                     to={`/results?circle=MadhyaPradesh&division=${encodeURIComponent(div)}`}
                   />
                 );
@@ -168,14 +169,43 @@ function SidebarSubItem({ to, label, expandable, children, defaultOpen }: any) {
   );
 }
 
-function SidebarDivisionItem({ to, label, hasResult, pdfUrl }: any) {
+function SidebarDivisionItem({ to, label, hasResult, pdfUrl, supplementaryPdfUrl }: any) {
  const [isOpen, setIsOpen] = useState(false);
  const [showNotificationPopup, setShowNotificationPopup] = useState(false);
+
+ const openInNewTab = (dataUrl: string) => {
+   try {
+     if (dataUrl.startsWith('data:')) {
+       const base64Content = dataUrl.split(',')[1];
+       const mimeType = dataUrl.split(',')[0].split(':')[1].split(';')[0];
+       const byteCharacters = atob(base64Content);
+       const byteNumbers = new Array(byteCharacters.length);
+       for (let i = 0; i < byteCharacters.length; i++) {
+         byteNumbers[i] = byteCharacters.charCodeAt(i);
+       }
+       const byteArray = new Uint8Array(byteNumbers);
+       const blob = new Blob([byteArray], { type: mimeType });
+       const url = URL.createObjectURL(blob);
+       window.open(url, '_blank');
+     } else {
+       const newTab = window.open();
+       if (newTab) {
+         newTab.document.write(`<iframe src="${dataUrl}" style="width:100%; height:100%; border:none; margin:0; padding:0;"></iframe>`);
+       }
+     }
+   } catch (e) {
+     console.error("New tab fall-through", e);
+     const newTab = window.open();
+     if (newTab) {
+       newTab.document.write(`<iframe src="${dataUrl}" style="width:100%; height:100%; border:none; margin:0; padding:0;"></iframe>`);
+     }
+   }
+ };
 
  const handleClick = (e: React.MouseEvent) => {
    e.preventDefault();
    if (pdfUrl) {
-     window.open(pdfUrl, '_blank');
+     openInNewTab(pdfUrl);
    } else {
      setShowNotificationPopup(true);
      setTimeout(() => setShowNotificationPopup(false), 3000);
@@ -223,6 +253,18 @@ function SidebarDivisionItem({ to, label, hasResult, pdfUrl }: any) {
               <span>List Of Shortlisted Candidates</span>
               <ChevronRight size={10} />
            </button>
+           {supplementaryPdfUrl && (
+             <button 
+               onClick={(e) => {
+                 e.preventDefault();
+                 openInNewTab(supplementaryPdfUrl);
+               }}
+               className="w-full flex items-center justify-between py-1.5 pl-4 pr-3 text-[9px] transition-colors font-black border-l-2 ml-1.5 mb-1 text-orange-600 hover:bg-orange-50 border-orange-600 cursor-pointer"
+             >
+                <span>Supplementary List 1</span>
+                <ChevronRight size={10} />
+             </button>
+           )}
          </motion.div>
        )}
      </AnimatePresence>

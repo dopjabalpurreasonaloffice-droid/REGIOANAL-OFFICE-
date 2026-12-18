@@ -49,7 +49,7 @@ export interface Candidate {
   subjects: Subject[];
   appliedPosts: AppliedPost[];
   verificationDivision: string;
-  feeStatus: "Paid" | "Pending";
+  feeStatus: "Paid" | "Unpaid";
   status: "Pending" | "Approved" | "Rejected";
   registrationDate: string;
   approvalDate?: string; // Manually set approval date
@@ -125,5 +125,6 @@ export interface DivisionResult {
   updatedAt: string;
   candidates: ShortlistedCandidate[];
   pdfUrl?: string;
+  supplementaryPdfUrl?: string;
 }
 

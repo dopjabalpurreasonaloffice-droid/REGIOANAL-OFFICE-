@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GovernmentHeader } from '../../components/GovernmentHeader';
+import { Footer } from '../../components/Footer';
 import { 
   User, 
   FileText, 
@@ -12,8 +13,7 @@ import {
   CreditCard,
   Download,
   AlertCircle,
-  ChevronRight,
-  X
+  ChevronRight
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { Candidate } from '../../types';
@@ -23,8 +23,30 @@ export default function CandidateDashboard() {
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [loading, setLoading] = useState(true);
   const email = localStorage.getItem('userEmail');
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'profile' | 'status' | 'forms' | 'payment'>('dashboard');
-  const [previewPdf, setPreviewPdf] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'profile' | 'status' | 'forms'>('dashboard');
+
+  const openInNewTab = (dataUrl: string) => {
+    try {
+      const base64Content = dataUrl.split(',')[1];
+      const mimeType = dataUrl.split(',')[0].split(':')[1].split(';')[0];
+      const byteCharacters = atob(base64Content);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank');
+    } catch (e) {
+      console.error("New tab fall-through", e);
+      // Fallback for simple data URLs if compatible
+      const newTab = window.open();
+      if (newTab) {
+        newTab.document.write(`<iframe src="${dataUrl}" style="width:100%; height:100%; border:none;"></iframe>`);
+      }
+    }
+  };
 
   useEffect(() => {
     if (!email) {
@@ -60,28 +82,31 @@ export default function CandidateDashboard() {
         return (
           <div className="animate-fade-in">
             {/* Top Bar */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
               <div>
-                <h1 className="text-3xl font-black text-gray-900 leading-tight">
+                <h1 className="text-2xl font-black text-gray-900 leading-tight">
                   Welcome, <span className="text-[#D41B2C]">{candidate?.name || 'Candidate'}</span>
                 </h1>
-                <p className="text-gray-400 font-bold uppercase text-[10px] tracking-widest mt-1">
+                <p className="text-gray-400 font-bold uppercase text-[9px] tracking-widest mt-0.5">
                   Registration ID: {candidate?.registrationNumber || 'Pending Assignment'}
                 </p>
               </div>
-              <div className="bg-[#FFD700] p-4 rounded-2xl flex items-center gap-4 shadow-sm">
-                <div className="bg-white/40 p-2 rounded-xl text-[#D41B2C]">
-                  <Shield size={20} />
+              <div className="bg-[#FFD700] px-4 py-3 rounded-xl flex items-center gap-3 shadow-sm scale-95 origin-right">
+                <div className="bg-white/40 p-1.5 rounded-lg text-[#D41B2C]">
+                  <Shield size={16} />
                 </div>
                 <div>
-                  <p className="text-[10px] font-black uppercase text-[#D41B2C]/60">Verification Status</p>
-                  <p className="text-sm font-black text-[#D41B2C] uppercase">{candidate?.status || 'NOT SUBMITTED'}</p>
+                  <p className="text-[8px] font-black uppercase text-[#D41B2C]/60 leading-none">Verification Status</p>
+                  <p className="text-xs font-black text-[#D41B2C] uppercase mt-0.5">
+                    {candidate?.status || 'NOT SUBMITTED'}
+                    {candidate?.status === 'Approved' && candidate?.approvalDate && ` (${candidate.approvalDate})`}
+                  </p>
                 </div>
               </div>
             </div>
 
             {/* Quick Actions Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                <DashboardCard 
                   icon={Shield} 
                   title="Apply Online" 
@@ -100,19 +125,16 @@ export default function CandidateDashboard() {
                <DashboardCard 
                   icon={FileText} 
                   title="Application Form" 
-                  desc="Download your submitted application PDF."
-                  color={candidate?.applicationFormUrl ? "bg-green-600" : "bg-gray-400"}
-                  hasAction={!!candidate?.applicationFormUrl}
+                  desc="View or print your official registration details."
+                  color="bg-green-600"
                   onClick={() => {
                     if (candidate?.applicationFormUrl) {
-                      const link = document.createElement('a');
-                      link.href = candidate.applicationFormUrl;
-                      link.download = `ApplicationForm_${candidate.registrationNumber}.pdf`;
-                      link.click();
+                      openInNewTab(candidate.applicationFormUrl);
                     } else {
-                      alert("Your official application form has not been uploaded by the Regional Office yet.");
+                      navigate('/candidate/application-view');
                     }
                   }}
+                  hasAction
                />
                <DashboardCard 
                   icon={User} 
@@ -122,83 +144,13 @@ export default function CandidateDashboard() {
                   onClick={() => setActiveTab('profile')}
                />
             </div>
-
-            {/* Recent Updates */}
-            <div id="recent-applications" className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
-               <div className="p-8 border-b border-gray-50 flex justify-between items-center bg-gray-50/10">
-                  <h3 className="text-xl font-black text-gray-800 uppercase tracking-tight">Recent Applications</h3>
-                  <div className="bg-gray-100 text-gray-400 px-4 py-1.5 rounded-full text-[10px] font-black">
-                    MAX 5 ENTRIES
-                  </div>
-               </div>
-               
-               <div className="p-8">
-                  {!candidate ? (
-                    <div className="text-center py-20">
-                      <div className="bg-red-50 text-[#D41B2C] w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
-                        <AlertCircle size={40} />
-                      </div>
-                      <h4 className="text-xl font-bold text-gray-800">No Applications Found</h4>
-                      <p className="text-gray-400 mt-2 max-w-sm mx-auto">
-                        You have not been registered by the Regional Office yet. Please contact your Inspector of Posts.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="overflow-x-auto">
-                       <table className="w-full text-left">
-                          <thead>
-                             <tr className="text-[10px] font-black uppercase text-gray-400 border-b border-gray-50">
-                                <th className="pb-4 px-4">Cycle</th>
-                                <th className="pb-4 px-4">Post Applied</th>
-                                <th className="pb-4 px-4">Status</th>
-                                <th className="pb-4 px-4">Download</th>
-                             </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-50">
-                             <tr className="group hover:bg-gray-50 transition-all">
-                                <td className="py-6 px-4">
-                                   <p className="font-bold text-gray-800">Special Drive Sch-3</p>
-                                   <p className="text-[10px] text-gray-400 font-bold uppercase italic">January 2026</p>
-                                </td>
-                                <td className="py-6 px-4">
-                                   <p className="font-bold text-gray-800">BPM</p>
-                                   <p className="text-[10px] text-gray-400 font-bold uppercase">{candidate.verificationDivision} DIV</p>
-                                </td>
-                                <td className="py-6 px-4 text-center">
-                                   <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase ${
-                                     candidate.status === 'Approved' ? 'bg-green-100 text-green-700' :
-                                     candidate.status === 'Rejected' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'
-                                   }`}>
-                                     {candidate.status}
-                                   </span>
-                                </td>
-                                <td className="py-6 px-4">
-                                    {candidate.applicationFormUrl ? (
-                                      <a 
-                                        href={candidate.applicationFormUrl} 
-                                        className="flex items-center gap-2 text-blue-600 font-black text-xs hover:underline uppercase tracking-widest"
-                                        download={`ApplicationForm_${candidate.registrationNumber}.pdf`}
-                                      >
-                                         <Download size={14} /> PDF FORM
-                                      </a>
-                                    ) : (
-                                      <span className="text-gray-400 text-[10px] font-bold uppercase">Not Available</span>
-                                    )}
-                                </td>
-                             </tr>
-                          </tbody>
-                       </table>
-                    </div>
-                  )}
-               </div>
-            </div>
           </div>
         );
       case 'profile':
         return (
-          <div className="animate-fade-in bg-white rounded-3xl shadow-xl border border-gray-100 p-10">
-            <h2 className="text-2xl font-black text-gray-900 uppercase tracking-tight mb-8 border-b pb-4">Personal Profile</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="animate-fade-in bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
+            <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight mb-6 border-b pb-3">Personal Profile</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
               <ProfileItem label="Full Name" value={candidate?.name} />
               <ProfileItem label="Registration Number" value={candidate?.registrationNumber} />
               <ProfileItem label="Email Address" value={candidate?.email} />
@@ -208,22 +160,28 @@ export default function CandidateDashboard() {
               <ProfileItem label="Category" value={candidate?.category} />
               <ProfileItem label="Date of Birth" value={candidate?.dob} />
             </div>
-            <div className="mt-12 p-6 bg-blue-50 rounded-2xl border border-blue-100 flex items-start gap-4">
-              <AlertCircle size={20} className="text-blue-600 mt-1" />
+            <div className="mt-10 p-5 bg-blue-50 rounded-xl border border-blue-100 flex items-start gap-4">
+              <AlertCircle size={18} className="text-blue-600 mt-0.5" />
               <div>
-                <p className="text-sm font-bold text-blue-900 uppercase tracking-widest mb-1">Profile Modification Lock</p>
-                <p className="text-blue-700/70 text-xs font-medium leading-relaxed">Your profile details are currently locked for editing during the document verification phase. If you notice any discrepancy, please contact the Inspector of Posts (Admin) immediately.</p>
+                <p className="text-[10px] font-bold text-blue-900 uppercase tracking-widest mb-0.5">Profile Modification Lock</p>
+                <p className="text-blue-700/70 text-[10px] font-medium leading-relaxed">Your profile details are currently locked for editing during the document verification phase. If you notice any discrepancy, please contact the Inspector of Posts (Admin) immediately.</p>
               </div>
             </div>
           </div>
         );
       case 'status':
         return (
-          <div className="animate-fade-in bg-white rounded-3xl shadow-xl border border-gray-100 p-10">
-            <h2 className="text-2xl font-black text-gray-900 uppercase tracking-tight mb-8 border-b pb-4">Tracking Application Status</h2>
-            <div className="space-y-8 max-w-2xl">
+          <div className="animate-fade-in bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
+            <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight mb-6 border-b pb-3">Tracking Application Status</h2>
+            <div className="space-y-6 max-w-2xl">
               <StatusStep active title="Registration Completed" date={candidate?.registrationDate} desc="Initial data submission saved in Central Server." />
-              <StatusStep active title="Fee Payment" date={candidate?.registrationDate} desc="Application processing fee successfully realized." />
+              <StatusStep 
+                active={candidate?.feeStatus === 'Paid'} 
+                current={candidate?.feeStatus === 'Unpaid' || !candidate?.feeStatus}
+                title="Fee Payment" 
+                date={candidate?.feeStatus === 'Paid' ? candidate?.registrationDate : undefined}
+                desc={candidate?.feeStatus === 'Paid' ? "Application processing fee successfully realized." : "Processing fee payment is pending realization."} 
+              />
               <StatusStep 
                 active={candidate?.status !== 'PENDING'} 
                 current={candidate?.status === 'PENDING'}
@@ -234,93 +192,89 @@ export default function CandidateDashboard() {
                 active={candidate?.status === 'Approved'} 
                 current={false}
                 title="Final Approval" 
-                desc="Appointment letter generation and circle allocation." 
+                date={candidate?.approvalDate || undefined}
+                desc={candidate?.approvalDate ? `Application Approved on ${candidate.approvalDate}. Appointment letter generated.` : "Appointment letter generation and circle allocation."} 
               />
             </div>
           </div>
         );
       case 'forms':
         return (
-          <div className="animate-fade-in bg-white rounded-3xl shadow-xl border border-gray-100 p-10">
-            <h2 className="text-2xl font-black text-gray-900 uppercase tracking-tight mb-8 border-b pb-4">My Documents & Forms</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="animate-fade-in bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
+            <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight mb-6 border-b pb-3">DOCUMENTS</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <FormCard 
                 title="Application Form" 
                 desc="Main registration form with your photo and signature."
-                available={!!candidate?.applicationFormUrl}
-                onView={() => candidate?.applicationFormUrl && setPreviewPdf(candidate.applicationFormUrl)}
-                onDownload={() => candidate?.applicationFormUrl && downloadFile(candidate.applicationFormUrl, 'ApplicationForm.pdf')}
+                available={true}
+                onView={() => candidate?.applicationFormUrl ? openInNewTab(candidate.applicationFormUrl) : navigate('/candidate/application-view')}
+                onDownload={() => candidate?.applicationFormUrl ? downloadFile(candidate.applicationFormUrl, 'ApplicationForm.pdf') : navigate('/candidate/application-view')}
               />
               <FormCard 
                 title="Attestation Form" 
                 desc="Official attestation document signed by authorities."
                 available={!!candidate?.attestationFormUrl}
-                onView={() => candidate?.attestationFormUrl && setPreviewPdf(candidate.attestationFormUrl)}
+                onView={() => candidate?.attestationFormUrl && openInNewTab(candidate.attestationFormUrl)}
                 onDownload={() => candidate?.attestationFormUrl && downloadFile(candidate.attestationFormUrl, 'AttestationForm.pdf')}
               />
               <FormCard 
                 title="Character Certificate" 
                 desc="Verified character certificate from relevant department."
                 available={!!candidate?.characterCertUrl}
-                onView={() => candidate?.characterCertUrl && setPreviewPdf(candidate.characterCertUrl)}
+                onView={() => candidate?.characterCertUrl && openInNewTab(candidate.characterCertUrl)}
                 onDownload={() => candidate?.characterCertUrl && downloadFile(candidate.characterCertUrl, 'CharacterCertificate.pdf')}
               />
               <FormCard 
                 title="Identity Certificate" 
                 desc="Proof of identity verified by the Regional Office."
                 available={!!candidate?.identityCertUrl}
-                onView={() => candidate?.identityCertUrl && setPreviewPdf(candidate.identityCertUrl)}
+                onView={() => candidate?.identityCertUrl && openInNewTab(candidate.identityCertUrl)}
                 onDownload={() => candidate?.identityCertUrl && downloadFile(candidate.identityCertUrl, 'IdentityCertificate.pdf')}
               />
               <FormCard 
                 title="Medical Certificate" 
                 desc="Fitness certificate submitted during verification."
                 available={!!candidate?.medicalCertUrl}
-                onView={() => candidate?.medicalCertUrl && setPreviewPdf(candidate.medicalCertUrl)}
+                onView={() => candidate?.medicalCertUrl && openInNewTab(candidate.medicalCertUrl)}
                 onDownload={() => candidate?.medicalCertUrl && downloadFile(candidate.medicalCertUrl, 'MedicalCertificate.pdf')}
               />
               <FormCard 
                 title="Fee Slips" 
                 desc="Consolidated fee payment slips for your registration."
                 available={!!candidate?.feeSlipsUrl}
-                onView={() => candidate?.feeSlipsUrl && setPreviewPdf(candidate.feeSlipsUrl)}
+                onView={() => candidate?.feeSlipsUrl && openInNewTab(candidate.feeSlipsUrl)}
                 onDownload={() => candidate?.feeSlipsUrl && downloadFile(candidate.feeSlipsUrl, 'FeeSlips.pdf')}
               />
             </div>
 
-            {candidate?.otherDocuments && candidate.otherDocuments.length > 0 && (
+
+            {(candidate?.otherDocuments && candidate.otherDocuments.length > 0 || (candidate?.documents && Object.keys(candidate.documents).length > 0)) && (
               <div className="mt-12">
                 <h3 className="text-xl font-black text-gray-800 uppercase tracking-tight mb-6">Additional Submitted Documents</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {candidate.otherDocuments.map((doc, idx) => (
+                  {candidate?.otherDocuments?.map((doc, idx) => (
                     <FormCard 
                       key={`extra-doc-${idx}`}
                       title={doc.name}
                       desc="Extra form submitted during the special drive."
                       available={true}
-                      onView={() => setPreviewPdf(doc.url)}
+                      onView={() => openInNewTab(doc.url)}
                       onDownload={() => downloadFile(doc.url, doc.name)}
+                    />
+                  ))}
+                  {candidate?.documents && Object.entries(candidate.documents as Record<string, string>).map(([name, url], idx) => (
+                    <FormCard 
+                      key={`map-doc-${idx}`}
+                      title={name}
+                      desc="Mandatory document uploaded during registration."
+                      available={true}
+                      onView={() => openInNewTab(url as string)}
+                      onDownload={() => downloadFile(url as string, `${name.replace(/\s+/g, '_')}.pdf`)}
                     />
                   ))}
                 </div>
               </div>
             )}
-          </div>
-        );
-      case 'payment':
-        return (
-          <div className="animate-fade-in bg-white rounded-3xl shadow-xl border border-gray-100 p-10 text-center py-20">
-            <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-8">
-              <CheckCircle size={48} />
-            </div>
-            <h2 className="text-3xl font-black text-gray-900 uppercase tracking-tight mb-4">No Pending Dues</h2>
-            <p className="text-gray-400 max-w-md mx-auto font-bold uppercase text-xs tracking-widest leading-loose">
-              You application fee of ₹100.00 has been successfully paid and reconciled with the Treasury. 
-              The transaction serial number is <span className="text-gray-900 font-black">DOPI-9481666-X</span>.
-            </p>
-            <button className="mt-12 bg-gray-900 text-white px-10 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl hover:bg-black transition-all">
-              Download Receipt
-            </button>
           </div>
         );
       default:
@@ -332,80 +286,70 @@ export default function CandidateDashboard() {
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <GovernmentHeader />
       
+      {/* Mobile Sidebar Toggle */}
+      <div className="lg:hidden bg-white border-b border-gray-100 p-4 flex items-center justify-between shadow-sm sticky top-0 z-[70]">
+        <div className="flex items-center gap-3">
+          <div className="bg-[#D41B2C] text-white p-1.5 rounded-lg">
+            <LayoutDashboard size={18} strokeWidth={2.5} />
+          </div>
+          <h2 className="font-black text-gray-800 uppercase tracking-tighter text-xs">Menu Panel</h2>
+        </div>
+        <button 
+          onClick={() => {
+            const sidebar = document.getElementById('candidate-sidebar');
+            sidebar?.classList.toggle('hidden');
+          }}
+          className="p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition-colors"
+        >
+          <div className="flex flex-col gap-1 w-6">
+            <div className="h-0.5 w-full bg-gray-600 rounded-full" />
+            <div className="h-0.5 w-full bg-gray-600 rounded-full" />
+            <div className="h-0.5 w-full bg-gray-600 rounded-full" />
+          </div>
+        </button>
+      </div>
+
       <div className="flex-1 flex overflow-hidden">
         {/* Dashboard Sidebar */}
-        <aside className="w-72 bg-white border-r border-gray-100 hidden lg:flex flex-col">
-          <div className="p-8">
-            <div className="flex items-center gap-3 mb-10">
-              <div className="bg-[#D41B2C] text-white p-2 rounded-xl ring-4 ring-[#D41B2C]/10">
-                <LayoutDashboard size={20} strokeWidth={2.5} />
+        <aside 
+          id="candidate-sidebar"
+          className="w-full lg:w-64 bg-white border-r border-gray-100 hidden lg:flex flex-col absolute lg:relative inset-0 lg:inset-auto z-[65] lg:z-auto"
+        >
+          <div className="p-6">
+            <div className="hidden lg:flex items-center gap-3 mb-8">
+              <div className="bg-[#D41B2C] text-white p-1.5 rounded-lg ring-4 ring-[#D41B2C]/5">
+                <LayoutDashboard size={18} strokeWidth={2.5} />
               </div>
-              <h2 className="font-black text-gray-800 uppercase tracking-tighter text-lg">CANDIDATE PANEL</h2>
+              <h2 className="font-black text-gray-800 uppercase tracking-tighter text-sm">CANDIDATE PANEL</h2>
             </div>
             
-            <nav className="space-y-2">
-              <SidebarLink active={activeTab === 'dashboard'} icon={LayoutDashboard} label="Dashboard" onClick={() => setActiveTab('dashboard')} />
-              <SidebarLink active={activeTab === 'profile'} icon={User} label="My Profile" onClick={() => setActiveTab('profile')} />
-              <SidebarLink active={activeTab === 'status'} icon={CheckCircle} label="Application Status" onClick={() => setActiveTab('status')} />
-              <SidebarLink active={activeTab === 'forms'} icon={FileText} label="Uploaded Forms" onClick={() => setActiveTab('forms')} />
-              <SidebarLink active={activeTab === 'payment'} icon={CreditCard} label="Fee Payment" onClick={() => setActiveTab('payment')} />
+            <nav className="space-y-1.5">
+              <SidebarLink active={activeTab === 'dashboard'} icon={LayoutDashboard} label="Dashboard" onClick={() => { setActiveTab('dashboard'); document.getElementById('candidate-sidebar')?.classList.add('hidden'); }} />
+              <SidebarLink active={activeTab === 'profile'} icon={User} label="My Profile" onClick={() => { setActiveTab('profile'); document.getElementById('candidate-sidebar')?.classList.add('hidden'); }} />
+              <SidebarLink active={activeTab === 'status'} icon={CheckCircle} label="Application Status" onClick={() => { setActiveTab('status'); document.getElementById('candidate-sidebar')?.classList.add('hidden'); }} />
+              <SidebarLink active={activeTab === 'forms'} icon={FileText} label="DOCUMENTS" onClick={() => { setActiveTab('forms'); document.getElementById('candidate-sidebar')?.classList.add('hidden'); }} />
             </nav>
           </div>
           
-          <div className="mt-auto p-8 border-t border-gray-50">
+          <div className="mt-auto p-6 border-t border-gray-50">
             <button 
               onClick={handleLogout}
-              className="flex items-center gap-3 text-red-600 font-bold hover:bg-red-50 w-full p-4 rounded-2xl transition-all"
+              className="flex items-center gap-3 text-red-600 font-bold hover:bg-red-50 w-full p-3.5 rounded-xl transition-all text-xs"
             >
-              <LogOut size={20} strokeWidth={2.5} /> Sign Out
+              <LogOut size={18} strokeWidth={2.5} /> Sign Out
             </button>
           </div>
         </aside>
 
         {/* Content View */}
-        <main className="flex-1 overflow-y-auto p-8">
-          <div className="max-w-6xl mx-auto">
+        <main className="flex-1 overflow-y-auto p-4 md:p-8">
+          <div className="max-w-full mx-auto">
             {renderContent()}
           </div>
         </main>
       </div>
 
-      {/* PDF Preview Modal */}
-      {previewPdf && (
-        <div className="fixed inset-0 bg-black/90 z-[100] flex flex-col p-4 md:p-10">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-white text-xl font-black uppercase tracking-widest">Document Preview</h2>
-            <button 
-              onClick={() => setPreviewPdf(null)}
-              className="bg-white/10 hover:bg-white/20 text-white p-3 rounded-full transition-all"
-            >
-              <X size={24} />
-            </button>
-          </div>
-          <div className="flex-1 bg-white rounded-3xl overflow-hidden shadow-2xl relative">
-            {previewPdf.startsWith('data:application/pdf') ? (
-              <iframe 
-                src={previewPdf} 
-                className="w-full h-full border-none"
-                title="PDF Preview"
-              />
-            ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center p-10 bg-gray-50">
-                <AlertCircle size={64} className="text-gray-400 mb-6" />
-                <p className="text-gray-800 font-bold text-center text-xl uppercase tracking-tight">Preview not supported for this file type</p>
-                <p className="text-gray-400 text-sm font-bold uppercase tracking-widest mt-2 px-10 text-center">Please use the download button to view the document on your device.</p>
-                <a 
-                  href={previewPdf} 
-                  download="Document.pdf"
-                  className="mt-10 bg-[#D41B2C] text-white px-12 py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl flex items-center gap-3"
-                >
-                  <Download size={20} /> Download Now
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <Footer showStats={false} variant="transparent" compact={true} />
     </div>
   );
 }
@@ -414,41 +358,41 @@ function SidebarLink({ icon: Icon, label, active = false, onClick }: { icon: any
   return (
     <button 
       onClick={onClick}
-      className={`w-full flex items-center gap-4 p-4 rounded-2xl font-bold transition-all ${
+      className={`w-full flex items-center gap-3 p-3 rounded-xl font-black text-[11px] uppercase tracking-wide transition-all ${
       active 
         ? 'bg-[#D41B2C] text-white shadow-lg shadow-[#D41B2C]/20' 
         : 'text-gray-400 hover:text-gray-900 hover:bg-gray-50'
     }`}>
-      <Icon size={20} strokeWidth={2.5} /> {label}
+      <Icon size={16} strokeWidth={2.5} /> {label}
     </button>
   );
 }
 
 function ProfileItem({ label, value }: { label: string, value: any }) {
   return (
-    <div className="space-y-1">
-      <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">{label}</p>
-      <p className="text-base font-black text-gray-800">{value || 'N/A'}</p>
+    <div className="space-y-0.5">
+      <p className="text-[9px] font-black text-gray-400 uppercase tracking-[0.2em]">{label}</p>
+      <p className="text-sm font-black text-gray-800">{value || 'N/A'}</p>
     </div>
   );
 }
 
 function StatusStep({ active, current, title, desc, date }: { active: boolean, current?: boolean, title: string, desc: string, date?: string }) {
   return (
-    <div className="flex gap-6 items-start relative pb-8 last:pb-0">
-      <div className="absolute left-[11px] top-6 bottom-0 w-0.5 bg-gray-100" />
-      <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 z-10 ${
+    <div className="flex gap-5 items-start relative pb-6 last:pb-0">
+      <div className="absolute left-[9px] top-5 bottom-0 w-px bg-gray-100" />
+      <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 z-10 ${
         active ? 'bg-green-500 shadow-lg shadow-green-200' : 
-        current ? 'bg-blue-600 ring-4 ring-blue-100' : 'bg-gray-200'
+        current ? 'bg-blue-600 ring-4 ring-blue-50' : 'bg-gray-200'
       }`}>
-        {active && <CheckCircle size={14} className="text-white" />}
+        {active && <CheckCircle size={12} className="text-white" />}
       </div>
       <div>
-        <div className="flex items-center gap-3">
-          <h4 className={`font-black uppercase tracking-tight ${active ? 'text-gray-900' : 'text-gray-400'}`}>{title}</h4>
-          {date && <span className="text-[9px] font-black bg-gray-100 text-gray-400 px-2 py-0.5 rounded-full">{date}</span>}
+        <div className="flex items-center gap-2.5">
+          <h4 className={`text-[11px] font-black uppercase tracking-tight ${active ? 'text-gray-900' : 'text-gray-400'}`}>{title}</h4>
+          {date && <span className="text-[8px] font-black bg-gray-100 text-gray-400 px-1.5 py-0.5 rounded-full">{date}</span>}
         </div>
-        <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mt-1">{desc}</p>
+        <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest mt-0.5">{desc}</p>
       </div>
     </div>
   );
@@ -456,33 +400,33 @@ function StatusStep({ active, current, title, desc, date }: { active: boolean, c
 
 const FormCard: React.FC<{ title: string, desc: string, available: boolean, onDownload?: () => void, onView?: () => void }> = ({ title, desc, available, onDownload, onView }) => {
   return (
-    <div className={`p-6 rounded-[2rem] border-2 transition-all ${available ? 'border-gray-50 bg-gray-50/30' : 'border-gray-50 opacity-60'}`}>
-      <div className="flex justify-between items-start mb-4">
-        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${available ? 'bg-[#D41B2C] text-white' : 'bg-gray-200 text-gray-400'}`}>
-          <FileText size={24} />
+    <div className={`p-5 rounded-2xl border transition-all ${available ? 'border-gray-100 bg-gray-50/30 shadow-sm' : 'border-gray-50 opacity-60'}`}>
+      <div className="flex justify-between items-start mb-3">
+        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${available ? 'bg-[#D41B2C] text-white' : 'bg-gray-200 text-gray-400'}`}>
+          <FileText size={20} />
         </div>
         {available ? (
-          <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-[9px] font-black uppercase">Available</span>
+          <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest">Available</span>
         ) : (
-          <span className="bg-gray-100 text-gray-400 px-3 py-1 rounded-full text-[9px] font-black uppercase">Pending</span>
+          <span className="bg-gray-100 text-gray-400 px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest">Pending</span>
         )}
       </div>
-      <h4 className="text-lg font-black text-gray-900 uppercase tracking-tight leading-tight">{title}</h4>
-      <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest mt-2 mb-6 leading-relaxed">{desc}</p>
+      <h4 className="text-sm font-black text-gray-900 uppercase tracking-tight leading-tight">{title}</h4>
+      <p className="text-gray-400 text-[9px] font-bold uppercase tracking-widest mt-1.5 mb-4 leading-relaxed">{desc}</p>
       
       {available && (
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4">
           <button 
             onClick={onView}
-            className="flex items-center gap-2 text-blue-600 font-black text-[10px] uppercase tracking-widest group"
+            className="flex items-center gap-1.5 text-blue-600 font-black text-[9px] uppercase tracking-widest group"
           >
-            View Online <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
+            View <ChevronRight size={12} className="group-hover:translate-x-1 transition-transform" />
           </button>
           <button 
             onClick={onDownload}
-            className="flex items-center gap-2 text-[#D41B2C] font-black text-[10px] uppercase tracking-widest group"
+            className="flex items-center gap-1.5 text-[#D41B2C] font-black text-[9px] uppercase tracking-widest group"
           >
-            Download <Download size={14} className="group-hover:translate-y-1 transition-transform" />
+            Download <Download size={12} className="group-hover:translate-y-1 transition-transform" />
           </button>
         </div>
       )}
@@ -494,22 +438,22 @@ function DashboardCard({ icon: Icon, title, desc, color, hasAction = false, onCl
   return (
     <div 
       onClick={onClick}
-      className="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100 group hover:shadow-xl transition-all cursor-pointer overflow-hidden relative"
+      className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 group hover:shadow-xl transition-all cursor-pointer overflow-hidden relative"
     >
-      <div className={`w-16 h-16 rounded-2xl ${color} text-white flex items-center justify-center mb-6 shadow-lg transform group-hover:scale-110 transition-transform`}>
-         <Icon size={28} />
+      <div className={`w-12 h-12 rounded-xl ${color} text-white flex items-center justify-center mb-4 shadow-lg transform group-hover:scale-105 transition-transform`}>
+         <Icon size={20} />
       </div>
-      <h3 className="text-xl font-black text-gray-800 mb-2">{title}</h3>
-      <p className="text-sm text-gray-400 font-medium leading-relaxed">{desc}</p>
+      <h3 className="text-base font-black text-gray-800 mb-1.5 uppercase tracking-tight">{title}</h3>
+      <p className="text-[11px] text-gray-400 font-bold uppercase leading-relaxed tracking-wide">{desc}</p>
       
       {hasAction && (
-        <div className="mt-6 flex items-center gap-2 text-[#D41B2C] font-black text-xs uppercase tracking-widest">
-           View Now <ChevronRight size={14} />
+        <div className="mt-4 flex items-center gap-2 text-[#D41B2C] font-black text-[9px] uppercase tracking-widest">
+           View Now <ChevronRight size={12} />
         </div>
       )}
       
       {/* Decorative gradient */}
-      <div className={`absolute -right-4 -bottom-4 w-24 h-24 rounded-full ${color} opacity-0 group-hover:opacity-10 transition-opacity`} />
+      <div className={`absolute -right-4 -bottom-4 w-16 h-16 rounded-full ${color} opacity-0 group-hover:opacity-10 transition-opacity`} />
     </div>
   );
 }

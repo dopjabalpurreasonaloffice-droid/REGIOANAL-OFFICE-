@@ -41,8 +41,8 @@ export default function Annexures() {
                   <FileText size={20} />
                 </div>
                 <div>
-                  <h4 className="text-[11px] font-black text-gray-800 uppercase tracking-tight">{annex.title}</h4>
-                  <div className="flex items-center gap-3 mt-1 text-[8px] text-gray-400 font-bold uppercase tracking-widest">
+                  <h4 className="text-[10px] font-black text-gray-800 uppercase tracking-tight">{annex.title}</h4>
+                  <div className="flex items-center gap-3 mt-1 text-[7px] text-gray-400 font-bold uppercase tracking-widest">
                     <span className="flex items-center gap-1"><Calendar size={10} /> {annex.date}</span>
                     <span className="flex items-center gap-1"><Info size={10} /> {annex.size}</span>
                   </div>

@@ -76,22 +76,22 @@ export default function VacantPosts() {
                   </span>
                 </div>
                 
-                <h4 className="text-[12px] font-black text-gray-900 uppercase tracking-tight mb-2 group-hover:text-[#D41B2C] transition-colors line-clamp-1">
-                  {vacancy.postName}
+                <h4 className="text-[11px] font-black text-gray-900 uppercase tracking-tight mb-2 group-hover:text-[#D41B2C] transition-colors line-clamp-1">
+                  {vacancy.postType}
                 </h4>
                 
                 <div className="space-y-2 mt-auto">
-                  <div className="flex items-center gap-2 text-gray-500 font-bold uppercase text-[8px] tracking-widest">
+                  <div className="flex items-center gap-2 text-gray-500 font-bold uppercase text-[7px] tracking-widest">
                     <MapPin size={12} className="text-gray-300" />
                     <span>{vacancy.division} Division</span>
                   </div>
-                  <div className="flex items-center gap-2 text-gray-500 font-bold uppercase text-[8px] tracking-widest">
+                  <div className="flex items-center gap-2 text-gray-500 font-bold uppercase text-[7px] tracking-widest">
                     <Building2 size={12} className="text-gray-300" />
-                    <span>{vacancy.officeName}</span>
+                    <span>{vacancy.office}</span>
                   </div>
                   <div className="pt-3 border-t border-gray-50 flex items-center justify-between">
-                    <div className="text-[8px] font-black text-gray-400">Salary: <span className="text-gray-900">₹{vacancy.salary}</span></div>
-                    <div className="text-[#D41B2C] font-black text-[8px] uppercase tracking-widest flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="text-[7px] font-black text-gray-400">Salary: <span className="text-gray-900">₹{vacancy.basicPay}</span></div>
+                    <div className="text-[#D41B2C] font-black text-[7px] uppercase tracking-widest flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       Apply Now <ChevronRight size={10} />
                     </div>
                   </div>

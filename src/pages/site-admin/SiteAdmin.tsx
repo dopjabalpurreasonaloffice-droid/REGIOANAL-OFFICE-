@@ -410,7 +410,7 @@ export default function SiteAdmin() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -15 }}
                     transition={{ duration: 0.3, ease: "easeOut" }}
-                    className="space-y-10 max-w-[1400px] mx-auto"
+                    className="space-y-10 max-w-full mx-auto"
                   >
                      {/* Dashboard Header */}
                      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6">
@@ -514,7 +514,7 @@ export default function SiteAdmin() {
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -30 }}
                     transition={{ duration: 0.3 }}
-                    className="max-w-[1400px] mx-auto bg-white border border-gray-200 rounded-[2.5rem] p-10 shadow-xl min-h-[600px] flex flex-col"
+                    className="max-w-full mx-auto bg-white border border-gray-200 rounded-[2.5rem] p-10 shadow-xl min-h-[600px] flex flex-col"
                   >
                      <div className="flex items-center justify-between mb-10">
                         <div className="flex items-center gap-6">

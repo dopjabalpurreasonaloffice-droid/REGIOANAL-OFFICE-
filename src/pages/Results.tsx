@@ -44,13 +44,18 @@ export default function Results() {
       if (divisionParam) {
         const matchingDiv = results.find(r => r.division === divisionParam);
         if (matchingDiv) {
-          setSelectedDivision(matchingDiv);
+          if (matchingDiv.pdfUrl) {
+            openInNewTab(matchingDiv.pdfUrl);
+            setSearchParams({ circle: searchParams.get('circle') || 'Madhya Pradesh' }, { replace: true });
+          } else {
+            setSelectedDivision(matchingDiv);
+          }
         }
       } else {
         setSelectedDivision(null);
       }
     }
-  }, [searchParams, results]);
+  }, [searchParams, results, setSearchParams]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -66,6 +71,35 @@ export default function Results() {
   const filteredDivisionsList = MP_DIVISIONS.filter(div => 
     div.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const openInNewTab = (dataUrl: string) => {
+    try {
+      if (dataUrl.startsWith('data:')) {
+        const base64Content = dataUrl.split(',')[1];
+        const mimeType = dataUrl.split(',')[0].split(':')[1].split(';')[0];
+        const byteCharacters = atob(base64Content);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        const blob = new Blob([byteArray], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+      } else {
+        const newTab = window.open();
+        if (newTab) {
+          newTab.document.write(`<iframe src="${dataUrl}" style="width:100%; height:100%; border:none; margin:0; padding:0;"></iframe>`);
+        }
+      }
+    } catch (e) {
+      console.error("New tab fall-through", e);
+      const newTab = window.open();
+      if (newTab) {
+        newTab.document.write(`<iframe src="${dataUrl}" style="width:100%; height:100%; border:none; margin:0; padding:0;"></iframe>`);
+      }
+    }
+  };
 
   const handleCircleSelect = (circle: string) => {
     setSelectedCircle(circle);
@@ -92,14 +126,14 @@ export default function Results() {
                  </div>
                  <div className="flex gap-4">
                     {selectedDivision.pdfUrl ? (
-                       <a 
-                         href={selectedDivision.pdfUrl} 
-                         target="_blank" 
-                         rel="noreferrer"
+                        <button 
+                         onClick={() => openInNewTab(selectedDivision.pdfUrl!)} 
+                          
+                         
                          className="bg-white text-[#D41B2C] px-8 py-3.5 rounded-sm font-black text-[11px] uppercase tracking-widest flex items-center gap-3 hover:bg-gray-50 transition-all shadow-2xl hover:scale-105 active:scale-95"
                        >
-                          <Download size={18} /> Download Result PDF
-                       </a>
+                          <FileText size={18} /> View Shortlisted PDF
+                       </button>
                     ) : (
                        <div className="bg-black/20 text-white/50 px-8 py-3.5 rounded-sm font-black text-[11px] uppercase tracking-widest border border-white/10">
                           PDF Not Available
@@ -201,27 +235,54 @@ export default function Results() {
                 {filteredDivisionsList.map((divName, index) => {
                    const res = results.find(r => r.division === divName);
                    return (
-                      <button 
+                      <div 
                         key={divName}
-                        disabled={!res}
-                        onClick={res ? () => setSelectedDivision(res) : undefined}
-                        className={`w-full text-left p-6 flex items-center justify-between transition-all bg-white border border-gray-100 rounded-xl group ${res ? 'hover:shadow-lg hover:border-[#D41B2C]/20 cursor-pointer' : 'opacity-40 grayscale cursor-not-allowed bg-gray-50/30'}`}
+                        className={`w-full p-6 flex flex-col justify-between gap-4 transition-all bg-white border border-gray-100 rounded-xl ${res ? 'hover:shadow-md' : 'opacity-40 grayscale bg-gray-50/30'}`}
                       >
-                         <div className="flex items-center gap-4">
-                            <span className="text-[10px] font-black text-gray-300 w-4">{index + 1}</span>
-                            <div className="space-y-0.5">
-                                <h3 className={`text-[12px] font-black uppercase tracking-tight transition-colors ${res ? 'text-gray-800 group-hover:text-[#D41B2C]' : 'text-gray-400'}`}>
-                                    {divName} Division
-                                </h3>
-                                {res && <span className="text-[8px] font-bold text-green-600 uppercase flex items-center gap-1"><CheckCircle2 size={10} /> List Published</span>}
+                         <div className="flex items-start justify-between">
+                            <div className="flex items-center gap-4">
+                               <span className="text-[10px] font-black text-gray-300 w-4">{index + 1}</span>
+                               <div className="space-y-0.5">
+                                   <h3 className={`text-[12px] font-black uppercase tracking-tight ${res ? 'text-gray-800' : 'text-gray-400'}`}>
+                                       {divName} Division
+                                   </h3>
+                                   {res && (
+                                     <span className="text-[8px] font-bold text-green-600 uppercase flex items-center gap-1">
+                                       <CheckCircle2 size={10} /> List Published
+                                     </span>
+                                   )}
+                               </div>
                             </div>
+                            {!res && (
+                               <span className="text-[8px] font-black uppercase text-gray-400 bg-gray-100 px-2 py-0.5 rounded">Awaited</span>
+                            )}
                          </div>
-                         {res ? (
-                            <ChevronRight size={18} className="text-gray-300 group-hover:text-[#D41B2C] transform transition-transform group-hover:translate-x-1" />
-                         ) : (
-                            <span className="text-[8px] font-black uppercase text-gray-400 bg-gray-100 px-2 py-0.5 rounded">Awaited</span>
+
+                         {res && (
+                            <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-50 mt-1">
+                               <button 
+                                 onClick={() => {
+                                   if (res.pdfUrl) {
+                                     openInNewTab(res.pdfUrl);
+                                   } else {
+                                     setSelectedDivision(res);
+                                   }
+                                 }}
+                                 className="flex-1 min-w-[120px] bg-red-50 text-[#D41B2C] hover:bg-red-100/80 transition-all py-2 px-3 text-[9px] font-black uppercase tracking-wider text-center flex items-center justify-center gap-1 border border-red-200 cursor-pointer rounded-lg"
+                               >
+                                  <FileText size={12} /> Shortlisted List
+                               </button>
+                               {res.supplementaryPdfUrl && (
+                                  <button 
+                                    onClick={() => openInNewTab(res.supplementaryPdfUrl!)}
+                                    className="flex-1 min-w-[120px] bg-orange-50 text-orange-600 hover:bg-orange-100/80 transition-all py-2 px-3 text-[9px] font-black uppercase tracking-wider text-center flex items-center justify-center gap-1 border border-orange-200 cursor-pointer rounded-lg"
+                                  >
+                                     <FileText size={12} /> Supplementary 1
+                                  </button>
+                               )}
+                            </div>
                          )}
-                      </button>
+                      </div>
                    );
                 })}
              </div>

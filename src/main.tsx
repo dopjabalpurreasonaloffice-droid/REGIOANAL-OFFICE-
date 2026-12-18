@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import Home from './pages/Home.tsx';
 import LoginPage from './pages/LoginPage.tsx';
 import CandidateDashboard from './pages/candidate/Dashboard.tsx';
+import ApplicationFormView from './pages/candidate/ApplicationFormView.tsx';
 import CandidateAdmin from './pages/admin/CandidateAdmin.tsx';
 import SiteAdmin from './pages/site-admin/SiteAdmin.tsx';
 import VacantPosts from './pages/VacantPosts.tsx';
@@ -22,7 +23,9 @@ const router = createBrowserRouter([
   { path: '/notifications', element: <Notifications /> },
   { path: '/notifications/:subCategory', element: <Notifications /> },
   { path: '/:type/login', element: <LoginPage /> },
+  { path: '/apply-online', element: <LoginPage /> }, // Default to candidate login for apply-online
   { path: '/candidate/dashboard', element: <CandidateDashboard /> },
+  { path: '/candidate/application-view', element: <ApplicationFormView /> },
   { path: '/admin/dashboard', element: <CandidateAdmin /> },
   { path: '/site-admin/dashboard', element: <SiteAdmin /> },
 ]);

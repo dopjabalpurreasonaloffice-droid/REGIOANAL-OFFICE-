@@ -4,17 +4,47 @@ import { GovernmentHeader } from '../components/GovernmentHeader';
 import { User, Lock, Mail, ChevronRight, AlertCircle, Eye, EyeOff, ShieldCheck, ArrowLeft, Loader2, Globe } from 'lucide-react';
 import { api } from '../lib/api';
 import { auth } from '../lib/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, createUserWithEmailAndPassword } from 'firebase/auth';
 import { motion, AnimatePresence } from 'motion/react';
 
 export default function LoginPage() {
-  const { type } = useParams<{ type: 'candidate' | 'admin' | 'site-admin' }>();
+  const { type: rawType } = useParams<{ type: string }>();
+  const type = (rawType as 'candidate' | 'admin' | 'site-admin') || 'candidate';
   const navigate = useNavigate();
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  const handleGoogleLogin = async () => {
+    setError('');
+    setIsLoading(true);
+    try {
+      const provider = new GoogleAuthProvider();
+      const result = await signInWithPopup(auth, provider);
+      
+      const adminEmails = [
+        'dopregionalofficejabalpur@gmail.com',
+        'dopjabalpurreasonaloffice@gmail.com',
+        'jbpinsp481666@post.gov.in',
+        'sandeepahirwarkat@gmail.com'
+      ];
+
+      if (adminEmails.includes(result.user.email?.toLowerCase() || '')) {
+        localStorage.setItem('userTier', type === 'site-admin' ? 'site-admin' : 'admin');
+        localStorage.setItem('userEmail', result.user.email!);
+        navigate(type === 'site-admin' ? '/site-admin/dashboard' : '/admin/dashboard');
+      } else {
+        await auth.signOut();
+        throw new Error('This Google account is not authorized as an administrator.');
+      }
+    } catch (err: any) {
+      setError(err.message || 'Google authentication failed.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,31 +53,91 @@ export default function LoginPage() {
 
     try {
       if (type === 'candidate') {
-        const registeredCandidate = await api.getCandidateByEmail(userId);
+        const cleanedEmail = userId.trim().toLowerCase();
+        const registeredCandidate = await api.getCandidateByEmail(cleanedEmail);
 
-        if (registeredCandidate) {
-          if (password === 'Dop@481666') {
-            localStorage.setItem('userTier', 'candidate');
-            localStorage.setItem('userEmail', registeredCandidate.email!);
-            localStorage.setItem('userName', registeredCandidate.name);
-            navigate('/candidate/dashboard');
-          } else {
-            throw new Error('Invalid Password. Please use the default password provided.');
-          }
-        } else {
+        if (!registeredCandidate) {
           throw new Error('This email is not registered. Please contact the administrator.');
         }
+
+        // Candidate exists in Firestore. Now try to authenticate using Firebase Auth.
+        try {
+          console.log(`Attempting Firebase Auth sign-in for candidate: ${cleanedEmail}`);
+          await signInWithEmailAndPassword(auth, cleanedEmail, password);
+          console.log(`Firebase Auth login successful for candidate: ${cleanedEmail}`);
+        } catch (authErr: any) {
+          console.warn(`Firebase Auth sign-in failed for candidate: ${cleanedEmail}. Code: ${authErr.code}, Message: ${authErr.message}`);
+          
+          if (
+            authErr.code === 'auth/user-not-found' || 
+            authErr.code === 'auth/invalid-credential' || 
+            authErr.code === 'auth/wrong-password'
+          ) {
+            try {
+              console.log(`Candidate exists in Firestore but Firebase Auth account is missing or credentials did not match. Attempting auto-registration in Firebase Auth...`);
+              await createUserWithEmailAndPassword(auth, cleanedEmail, password);
+              console.log(`Successfully auto-registered and logged in candidate in Firebase Auth: ${cleanedEmail}`);
+            } catch (createErr: any) {
+              console.error(`Firebase Auth auto-registration failed for candidate: ${cleanedEmail}. Code: ${createErr.code}, Message: ${createErr.message}`);
+              if (createErr.code === 'auth/email-already-in-use') {
+                throw new Error('Invalid Password. Please use correct credentials or contact your administrator.');
+              } else {
+                throw new Error(`Authentication system encountered an issue: ${createErr.message}`);
+              }
+            }
+          } else {
+            throw new Error(`Authentication error: ${authErr.message}`);
+          }
+        }
+
+        localStorage.setItem('userTier', 'candidate');
+        localStorage.setItem('userEmail', registeredCandidate.email!);
+        localStorage.setItem('userName', registeredCandidate.name);
+        navigate('/candidate/dashboard');
       } else if (type === 'admin') {
-        // Simple mock for admin demo, or use specific email for firebase auth
         if (userId === 'jbpinsp481666' && password === 'jbpadmin$07@12') {
+          const adminEmail = 'jbpinsp481666@post.gov.in';
+          try {
+            console.log(`Manual admin login: syncing with Firebase Auth for ${adminEmail}`);
+            await signInWithEmailAndPassword(auth, adminEmail, password);
+          } catch (authErr: any) {
+            if (authErr.code === 'auth/user-not-found' || authErr.code === 'auth/invalid-credential' || authErr.code === 'auth/wrong-password') {
+              try {
+                console.log(`Admin account doesn't exist on Firebase Auth, auto-creating...`);
+                await createUserWithEmailAndPassword(auth, adminEmail, password);
+              } catch (createErr) {
+                console.warn('Failed to auto-create admin account in Firebase Auth', createErr);
+              }
+            } else {
+              console.warn('Firebase Auth sign-in failed for admin', authErr);
+            }
+          }
           localStorage.setItem('userTier', 'admin');
+          localStorage.setItem('userEmail', adminEmail);
           navigate('/admin/dashboard');
         } else {
-          throw new Error('Invalid Inspector Credentials.');
+          throw new Error('Invalid Inspector Credentials. Consider using Google Sign-In for full access.');
         }
       } else if (type === 'site-admin') {
         if (userId === 'siteadmin11' && password === 'jbpregion$07@12') {
+          const siteAdminEmail = 'dopjabalpurreasonaloffice@gmail.com';
+          try {
+            console.log(`Manual site-admin login: syncing with Firebase Auth for ${siteAdminEmail}`);
+            await signInWithEmailAndPassword(auth, siteAdminEmail, password);
+          } catch (authErr: any) {
+            if (authErr.code === 'auth/user-not-found' || authErr.code === 'auth/invalid-credential' || authErr.code === 'auth/wrong-password') {
+              try {
+                console.log(`Site Admin account doesn't exist on Firebase Auth, auto-creating...`);
+                await createUserWithEmailAndPassword(auth, siteAdminEmail, password);
+              } catch (createErr) {
+                console.warn('Failed to auto-create site admin account in Firebase Auth', createErr);
+              }
+            } else {
+              console.warn('Firebase Auth sign-in failed for site admin', authErr);
+            }
+          }
           localStorage.setItem('userTier', 'site-admin');
+          localStorage.setItem('userEmail', siteAdminEmail);
           navigate('/site-admin/dashboard');
         } else {
           throw new Error('Invalid Site Admin Credentials.');
@@ -216,6 +306,19 @@ export default function LoginPage() {
 
               {/* Footer Links */}
               <div className="pt-6 border-t border-gray-50 text-center space-y-6">
+                {type === 'candidate' && (
+                  <div className="space-y-4">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">New to the portal?</p>
+                    <button 
+                      type="button"
+                      onClick={() => alert("Candidate self-registration is currently closed as per RO Jabalpur instructions. Please contact your nearest Head Post Office for manual registration updates.")}
+                      className="w-full bg-blue-50 text-blue-600 py-4 rounded-2xl font-black text-[11px] uppercase tracking-widest hover:bg-blue-100 transition-colors border border-blue-100/50"
+                    >
+                      Register Now
+                    </button>
+                  </div>
+                )}
+                
                 <div className="flex items-center justify-center gap-6">
                   <button 
                     onClick={() => navigate('/')}

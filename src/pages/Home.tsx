@@ -14,13 +14,13 @@ export default function Home() {
   const [config, setConfig] = useState<HomeConfig>({
     tickerText: '',
     portalTitle: 'Gramin Dak Sevak (GDS) Online Engagement Special Drive',
-    portalSubtitle: 'ग्रामीण डाक सेवक (GDS) ऑनलाइन सहभागिता विशेष अभियान – अनुसूची-I | दिनांक 01.03.2025 | अनुसूची-II दिनांक 05.05.2025 | अनुसूची-III दिनांक 12.08.2025',
-    registrationStartDate: '15.01.2025',
-    registrationEndDate: '28.01.2025 17:00 HRS',
-    applicationStartDate: '17.01.2025',
-    applicationEndDate: '05.02.2025 17:00 HRS',
-    correctionStartDate: '22.03.2025',
-    correctionEndDate: '23.03.2025 17:00 HRS'
+    portalSubtitle: 'ग्रामीण डाक सेवक (GDS) ऑनलाइन सहभागिता विशेष अभियान – अनुसूची-I | दिनांक 01.06.2025 | अनुसूची-II दिनांक 05.08.2025 | अनुसूची-III दिनांक 12.11.2025',
+    registrationStartDate: '15.06.2025',
+    registrationEndDate: '28.06.2025 17:00 HRS',
+    applicationStartDate: '17.06.2025',
+    applicationEndDate: '05.07.2025 17:00 HRS',
+    correctionStartDate: '22.08.2025',
+    correctionEndDate: '23.08.2025 17:00 HRS'
   });
 
   useEffect(() => {
@@ -85,7 +85,7 @@ export default function Home() {
                 <div className="bg-[#D41B2C] text-white text-[10px] font-bold px-3 py-1.5 uppercase tracking-wider">
                    GDS ONLINE ENGAGEMENT
                 </div>
-                <div className="p-4 space-y-3">
+                <div className="p-3 space-y-2">
                    {latestNotifs.length > 0 ? (
                       latestNotifs.map(notif => (
                          <NotificationItem 
@@ -98,9 +98,9 @@ export default function Home() {
                       ))
                    ) : (
                       <>
-                         <NotificationItem date="12.08.2025" title="Gramin Dak Sevak (GDS) Online Engagement Special Drive Schedule 3" isNew />
-                         <NotificationItem date="05.05.2025" title="Gramin Dak Sevak (GDS) Online Engagement Special Drive Schedule 2" isNew />
-                         <NotificationItem date="01.03.2025" title="Gramin Dak Sevak (GDS) Online Engagement Special Drive Schedule 1" isNew />
+                         <NotificationItem date="12.11.2025" title="Gramin Dak Sevak (GDS) Online Engagement Special Drive Schedule 3" isNew />
+                         <NotificationItem date="05.08.2025" title="Gramin Dak Sevak (GDS) Online Engagement Special Drive Schedule 2" isNew />
+                         <NotificationItem date="01.06.2025" title="Gramin Dak Sevak (GDS) Online Engagement Special Drive Schedule 1" isNew />
                       </>
                    )}
                 </div>
@@ -115,16 +115,16 @@ export default function Home() {
              </div>
              <div className="bg-white border border-gray-200 overflow-hidden shadow-sm">
                 <div className="flex border-b border-gray-100 bg-gray-50/30">
-                   <MiniTab active={activeTab === 'officialLetter'} onClick={() => setActiveTab('officialLetter')} label="Official Letters / News" />
+                   <MiniTab active={activeTab === 'officialLetter'} onClick={() => setActiveTab('officialLetter')} label="Letters" />
                    <MiniTab active={activeTab === 'tender'} onClick={() => setActiveTab('tender')} label="Tenders" />
                    <MiniTab active={activeTab === 'recruitment'} onClick={() => setActiveTab('recruitment')} label="Recruitment" />
                 </div>
                 <div className="divide-y divide-gray-100">
                    {filteredUpdates.length > 0 ? filteredUpdates.map(update => (
-                      <div key={update.id} className="p-3 flex items-start gap-4 hover:bg-gray-50 transition-colors">
-                         <div className="w-10 shrink-0 text-center">
-                            <div className="bg-[#D41B2C] text-white text-[11px] font-bold leading-none pt-1.5 pb-0.5">{update.date.split('.')[0]}</div>
-                            <div className="bg-[#9B1320] text-white text-[7px] font-bold uppercase py-0.5">
+                      <div key={update.id} className="p-2 flex items-start gap-3 hover:bg-gray-50 transition-colors">
+                         <div className="w-8 shrink-0 text-center">
+                            <div className="bg-[#D41B2C] text-white text-[9px] font-bold leading-none pt-1 pb-0.5">{update.date.split('.')[0]}</div>
+                            <div className="bg-[#9B1320] text-white text-[6px] font-bold uppercase py-0.5">
                                {update.date.split('.')[1] === '01' ? 'JAN' : 
                                 update.date.split('.')[1] === '02' ? 'FEB' : 
                                 update.date.split('.')[1] === '03' ? 'MAR' :
@@ -140,8 +140,8 @@ export default function Home() {
                             </div>
                          </div>
                          <div>
-                            <h4 className="text-[11px] font-bold text-gray-800 leading-tight">{update.title}</h4>
-                            <p className="text-[10px] text-gray-500 mt-1 line-clamp-2">{update.content}</p>
+                            <h4 className="text-[10px] font-black text-gray-800 leading-tight uppercase tracking-tight">{update.title}</h4>
+                            <p className="text-[9px] text-gray-500 mt-0.5 line-clamp-1 uppercase font-semibold">{update.content}</p>
                          </div>
                       </div>
                    )) : (
@@ -160,7 +160,7 @@ export default function Home() {
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-800">QUICK LINKS</h3>
              </div>
              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <QuickLinkItem label="Registration" subLabel="Registration Closed" />
+                <QuickLinkItem label="Registration" subLabel="Registration Closed" to="/candidate/login" />
                 <QuickLinkItem label="Apply Online" subLabel="Submit Application" to="/apply-online" />
                 <QuickLinkItem label="Fee Payment" subLabel="Pay Application Fee" to="/fee-payment" />
                 <QuickLinkItem label="App Status" subLabel="Track Application" to="/status" />
@@ -187,12 +187,12 @@ function DateCard({ title, startDate, endDate }: any) {
          <div className="bg-[#D41B2C] text-white text-center py-2 px-3">
             <h4 className="text-[10px] font-bold uppercase tracking-wider">{title}</h4>
          </div>
-         <div className="p-4 flex-1 space-y-4">
-            <div className="flex justify-between items-center text-[10px]">
+         <div className="p-2.5 flex-1 space-y-2">
+            <div className="flex justify-between items-center text-[9px]">
                <span className="text-gray-400 font-bold uppercase tracking-tighter">Start Date:</span>
                <span className="text-gray-900 font-extrabold">{startDate}</span>
             </div>
-            <div className="flex justify-between items-center text-[10px]">
+            <div className="flex justify-between items-center text-[9px]">
                <span className="text-gray-400 font-bold uppercase tracking-tighter">End Date:</span>
                <span className="text-gray-900 font-extrabold">{endDate}</span>
             </div>
@@ -204,20 +204,20 @@ function DateCard({ title, startDate, endDate }: any) {
 function NotificationItem({ date, title, desc, tag, isNew }: any) {
    return (
       <motion.div 
-        whileHover={{ x: 3 }}
-        className="flex items-start gap-3 group cursor-pointer hover:bg-gray-50/80 p-2 transition-colors border-b border-gray-50 last:border-0"
+        whileHover={{ x: 2 }}
+        className="flex items-start gap-2 group cursor-pointer hover:bg-gray-50/80 p-1.5 transition-colors border-b border-gray-50 last:border-0"
       >
-         <div className="mt-1.5 shrink-0">
-            <div className="w-0 h-0 border-y-[5px] border-y-transparent border-l-[8px] border-l-[#D41B2C]" />
+         <div className="mt-1 shrink-0">
+            <div className="w-0 h-0 border-y-[4px] border-y-transparent border-l-[6px] border-l-[#D41B2C]" />
          </div>
          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-1">
-               {isNew && <span className="bg-[#D41B2C] text-white text-[9px] font-bold px-2 py-0.5 rounded-sm shadow-sm italic uppercase tracking-tighter">NEW</span>}
-               {tag && <span className={`text-[9px] font-bold px-2 py-0.5 rounded-sm shadow-sm uppercase tracking-tighter ${tag === 'URGENT' ? 'bg-red-600 text-white' : 'bg-blue-600 text-white'}`}>{tag}</span>}
-               <span className="text-[10px] font-bold text-gray-400 uppercase tracking-tight">Notification Date: {date}</span>
+            <div className="flex items-center gap-1.5 mb-0.5">
+               {isNew && <span className="bg-[#D41B2C] text-white text-[8px] font-bold px-1.5 py-0.5 rounded-sm shadow-sm italic uppercase tracking-tighter">NEW</span>}
+               {tag && <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-sm shadow-sm uppercase tracking-tighter ${tag === 'URGENT' ? 'bg-red-600 text-white' : 'bg-blue-600 text-white'}`}>{tag}</span>}
+               <span className="text-[9px] font-bold text-gray-400 uppercase tracking-tight">Notification Date: {date}</span>
             </div>
-            <h4 className="text-[12px] font-bold text-gray-800 group-hover:text-[#D41B2C] leading-snug">{title}</h4>
-            {desc && <p className="text-[11px] text-gray-500 mt-1.5 leading-relaxed font-medium">{desc}</p>}
+            <h4 className="text-[11px] font-black text-gray-800 group-hover:text-[#D41B2C] leading-snug uppercase tracking-tight">{title}</h4>
+            {desc && <p className="text-[10px] text-gray-500 mt-1 leading-relaxed font-semibold uppercase tracking-tight">{desc}</p>}
          </div>
       </motion.div>
    );
@@ -238,9 +238,9 @@ function MiniTab({ active, onClick, label }: any) {
 
 function QuickLinkItem({ label, subLabel, to }: any) {
    return (
-      <Link to={to || '#'} className="bg-white border border-gray-100 p-4 text-center hover:border-[#D41B2C] transition-all shadow-sm">
-         <h4 className="text-[11px] font-bold text-gray-800 uppercase tracking-tighter">{label}</h4>
-         <p className="text-[9px] text-gray-400 font-medium uppercase mt-1">{subLabel}</p>
+      <Link to={to || '#'} className="bg-white border border-gray-100 p-2.5 text-center hover:border-[#D41B2C] transition-all shadow-sm">
+         <h4 className="text-[10px] font-bold text-gray-800 uppercase tracking-tighter">{label}</h4>
+         <p className="text-[8px] text-gray-400 font-medium uppercase mt-0.5">{subLabel}</p>
       </Link>
    );
 }

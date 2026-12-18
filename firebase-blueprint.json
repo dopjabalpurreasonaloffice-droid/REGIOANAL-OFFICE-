@@ -2,17 +2,43 @@
   "entities": {
     "candidate": {
       "title": "Candidate",
-      "description": "Details of a registered candidate",
+      "description": "Details of a registered candidate including personal and academic data",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "name": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "phone": { "type": "string" },
         "registrationNumber": { "type": "string" },
-        "tier": { "type": "string", "enum": ["candidate"] }
+        "name": { "type": "string" },
+        "fatherName": { "type": "string" },
+        "motherName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "dob": { "type": "string" },
+        "gender": { "type": "string" },
+        "community": { "type": "string" },
+        "tenthPassedState": { "type": "string" },
+        "yearOfPassing": { "type": "string" },
+        "presentAddress": { "$ref": "#/entities/address" },
+        "permanentAddress": { "$ref": "#/entities/address" },
+        "feeStatus": { "type": "string", "enum": ["Paid", "Unpaid"] },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
+        "registrationDate": { "type": "string" },
+        "documents": { "type": "object" },
+        "photo": { "type": "string" },
+        "signature": { "type": "string" }
       },
-      "required": ["name", "email", "registrationNumber"]
+      "required": ["name", "email", "registrationNumber", "mobile"]
+    },
+    "address": {
+      "title": "Address",
+      "type": "object",
+      "properties": {
+        "doorNo": { "type": "string" },
+        "street": { "type": "string" },
+        "village": { "type": "string" },
+        "district": { "type": "string" },
+        "state": { "type": "string" },
+        "pincode": { "type": "string" }
+      }
     },
     "notification": {
       "title": "Notification",
@@ -27,6 +53,21 @@
         "isActive": { "type": "boolean" }
       },
       "required": ["title", "category", "date"]
+    },
+    "division_result": {
+      "title": "DivisionResult",
+      "description": "Results and shortlisted lists for a division, with optional main PDF and supplementary PDF URL",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "division": { "type": "string" },
+        "title": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "pdfUrl": { "type": "string" },
+        "supplementaryPdfUrl": { "type": "string" },
+        "candidates": { "type": "array" }
+      },
+      "required": ["division", "title"]
     }
   },
   "firestore": {
@@ -37,6 +78,10 @@
     "notifications": {
       "schema": { "$ref": "#/entities/notification" },
       "description": "Official portal notifications"
+    },
+    "results": {
+      "schema": { "$ref": "#/entities/division_result" },
+      "description": "Division shortlisted candidates list and supplementary lists"
     },
     "config": {
       "schema": "object",

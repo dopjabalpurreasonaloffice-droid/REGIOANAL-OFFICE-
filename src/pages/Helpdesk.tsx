@@ -35,7 +35,7 @@ export default function Helpdesk() {
               <ContactItem 
                 icon={Mail} 
                 label="Email Support" 
-                value="gds-rectt-india@gov.in" 
+                value="dopregionalofficejabalpur@gmail.com" 
                 desc="Expect response within 24-48 working hours"
                 color="text-[#D41B2C] bg-red-50"
               />
@@ -101,8 +101,8 @@ function ContactItem({ icon: Icon, label, value, desc, color }: any) {
       </div>
       <div>
         <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-0.5">{label}</p>
-        <p className="text-[13px] font-black text-gray-900 tracking-tight leading-none mb-1">{value}</p>
-        <p className="text-[9px] font-bold text-gray-400/80 uppercase tracking-tighter">{desc}</p>
+        <p className="text-[11px] font-black text-gray-900 tracking-tight leading-none mb-1">{value}</p>
+        <p className="text-[8px] font-bold text-gray-400/80 uppercase tracking-tighter">{desc}</p>
       </div>
     </div>
   );

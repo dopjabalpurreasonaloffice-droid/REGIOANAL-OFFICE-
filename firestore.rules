@@ -8,12 +8,14 @@ service cloud.firestore {
 
     // --- Global Helpers ---
     function isSignedIn() { return request.auth != null; }
-    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isEmailVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
     function isAdmin() { 
       return isSignedIn() && (
         request.auth.token.email == 'jbpinsp481666/ins' || 
+        request.auth.token.email == 'dopregionalofficejabalpur@gmail.com' ||
         request.auth.token.email == 'dopjabalpurreasonaloffice@gmail.com' ||
-        request.auth.token.email == 'jbpinsp481666@post.gov.in'
+        request.auth.token.email == 'jbpinsp481666@post.gov.in' ||
+        request.auth.token.email == 'sandeepahirwarkat@gmail.com'
       );
     }
     
@@ -21,21 +23,36 @@ service cloud.firestore {
       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
     }
 
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
     // --- Candidates ---
     match /candidates/{candidateId} {
-      // Allow read for authenticated users (candidates checking status) 
-      // OR admins. For now, public read is needed for registration lookups.
-      allow read: if true;
+      // Allow list and get for candidates lookup during login and dashboard views
+      allow list: if true;
+      allow get: if true; 
       
-      allow create: if isAdmin() && isValidCandidate(request.resource.data);
-      allow update: if isAdmin() && isValidCandidate(request.resource.data);
+      allow create: if isValidCandidate(incoming());
+      
+      allow update: if isAdmin() || (
+        // Candidates can update their own documents/forms but only certain fields
+        isValidCandidate(incoming()) && 
+        incoming().registrationNumber == existing().registrationNumber &&
+        incoming().email == existing().email
+      );
+      
       allow delete: if isAdmin();
+
+      // Subcollection for storing large base64 documents and files cleanly
+      match /files/{fileId} {
+        allow read, write: if true;
+      }
     }
 
     function isValidCandidate(data) {
       return data.keys().hasAll(['name', 'email', 'registrationNumber']) &&
-             data.name is string && data.name.size() < 200 &&
-             data.email is string && data.email.size() < 200 &&
+             data.name is string && data.name.size() > 1 &&
+             data.email is string && data.email.size() > 3 &&
              data.registrationNumber is string;
     }
 
@@ -59,7 +76,6 @@ service cloud.firestore {
 
     // --- Config ---
     match /config/{configId} {
-      // Public read for home page config
       allow read: if true;
       allow write: if isAdmin();
     }
